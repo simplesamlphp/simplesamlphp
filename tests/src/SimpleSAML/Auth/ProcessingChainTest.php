@@ -134,15 +134,30 @@ class ProcessingChainTest extends TestCase
     }
 
 
+    public function testThrowingFilterIsLoggedWithItsName(): void
+    {
+        $chain = self::chainWithPhpFilter([
+            '%name' => 'Full name from HR',
+            'code' => 'throw new \RuntimeException("boom");',
+        ]);
+        $state = self::STATE;
+        $this->expectFilterLogged(Logger::WARNING, PHP::class, '"Full name from HR"');
+
+        $this->expectException(RuntimeException::class);
+        $chain->processStatePassive($state);
+    }
+
+
     public function testFilterFailingToLoadIsRethrown(): void
     {
-        $this->expectFilterLogged(Logger::ERR, AttributeConditionalAdd::class, 'failed to load');
+        $this->expectFilterLogged(Logger::ERR, AttributeConditionalAdd::class, 'failed to load', '"Staff entitlement"');
 
         $this->expectExceptionMessage("Unknown condition option: 'unknown'");
         new ProcessingChain(
             ['entityid' => 'https://idp.example.org'],
             ['entityid' => 'https://sp.example.org', 'authproc' => [54 => [
                 'class' => 'core:AttributeConditionalAdd',
+                '%name' => 'Staff entitlement',
                 'conditions' => ['unknown' => true],
                 'attributes' => ['eduPersonEntitlement' => ['staff']],
             ]]],

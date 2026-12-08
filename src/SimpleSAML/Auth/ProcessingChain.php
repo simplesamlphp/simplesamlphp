@@ -169,11 +169,14 @@ class ProcessingChain
         $config['%priority'] = $priority;
         unset($config['class']);
 
+        // Read before the constructor, which takes $config by reference and may unset it
+        $name = $config['%name'] ?? null;
         try {
             /** @var \SimpleSAML\Auth\ProcessingFilter */
             return new $className($config, null);
         } catch (Throwable $e) {
-            Logger::error(sprintf('Authproc filter %s (priority %d) failed to load', $className, $priority));
+            $name = is_string($name) ? $name : null;
+            Logger::error(sprintf('Authproc filter %s failed to load', self::describe($className, $priority, $name)));
             throw $e;
         }
     }
@@ -337,7 +340,16 @@ class ProcessingChain
      */
     private static function logFilterException(ProcessingFilter $filter): void
     {
-        Logger::warning(sprintf('Exception in authproc filter %s (priority %d)', $filter::class, $filter->priority));
+        Logger::warning(sprintf(
+            'Exception in authproc filter %s',
+            self::describe($filter::class, $filter->priority, $filter->getFilterName()),
+        ));
+    }
+
+
+    private static function describe(string $class, int $priority, ?string $name): string
+    {
+        return sprintf('%s (priority %d%s)', $class, $priority, $name === null ? '' : sprintf(', "%s"', $name));
     }
 
 

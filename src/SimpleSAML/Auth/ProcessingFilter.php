@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SimpleSAML\Auth;
 
+use SimpleSAML\Assert\Assert;
+
 /**
  * Base class for authentication processing filters.
  *
@@ -41,6 +43,11 @@ abstract class ProcessingFilter
      */
     public string $precondition = 'return true;';
 
+    /**
+     * Name of this filter, for people, set with the '%name' option.
+     */
+    private ?string $name = null;
+
 
     /**
      * Constructor for a processing filter.
@@ -63,6 +70,21 @@ abstract class ProcessingFilter
             $this->precondition = $config['%precondition'];
             unset($config['%precondition']);
         }
+
+        if (array_key_exists('%name', $config)) {
+            Assert::string($config['%name'], 'The %%name option must be a string.');
+            $this->name = $config['%name'];
+            unset($config['%name']);
+        }
+    }
+
+
+    /**
+     * The name given with the '%name' option, if any.
+     */
+    public function getFilterName(): ?string
+    {
+        return $this->name;
     }
 
 

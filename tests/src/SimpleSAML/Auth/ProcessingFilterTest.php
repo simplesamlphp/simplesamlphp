@@ -6,6 +6,7 @@ namespace SimpleSAML\Test\Auth;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use SimpleSAML\Assert\AssertionFailedException;
 use SimpleSAML\Auth\ProcessingFilter as AuthProcFilter;
 use SimpleSAML\Module\core\Auth\Process\AttributeAlter;
 
@@ -93,5 +94,55 @@ class ProcessingFilterTest extends TestCase
 
         $filter = self::processFilter($config, $request);
         $this->assertFalse($filter->checkPrecondition($request));
+    }
+
+
+    /**
+     * Test that the name is available when configured.
+     */
+    public function testWithName(): void
+    {
+        $config = [
+            '%name' => 'Fix the test attribute',
+            'subject' => 'test',
+            'pattern' => '/wrong/',
+            'replacement' => 'right',
+        ];
+
+        $filter = self::processFilter($config, []);
+        $this->assertEquals('Fix the test attribute', $filter->getFilterName());
+    }
+
+
+    /**
+     * Test that the name is null when not configured.
+     */
+    public function testWithoutName(): void
+    {
+        $config = [
+            'subject' => 'test',
+            'pattern' => '/wrong/',
+            'replacement' => 'right',
+        ];
+
+        $filter = self::processFilter($config, []);
+        $this->assertNull($filter->getFilterName());
+    }
+
+
+    /**
+     * Test that a name that is not a string is rejected.
+     */
+    public function testWithInvalidName(): void
+    {
+        $config = [
+            '%name' => ['not', 'a', 'string'],
+            'subject' => 'test',
+            'pattern' => '/wrong/',
+            'replacement' => 'right',
+        ];
+
+        $this->expectException(AssertionFailedException::class);
+        self::processFilter($config, []);
     }
 }
