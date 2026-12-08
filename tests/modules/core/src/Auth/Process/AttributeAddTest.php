@@ -187,4 +187,21 @@ class AttributeAddTest extends TestCase
         ];
         self::processFilter($config, $request);
     }
+
+
+    /**
+     * Test that the %name option is not added as an attribute
+     */
+    public function testNameIsNotAnAttribute(): void
+    {
+        $config = [
+            '%name' => 'Add a test attribute',
+            'test' => ['value1'],
+        ];
+        $request = [
+            'Attributes' => [],
+        ];
+        $result = self::processFilter($config, $request);
+        $this->assertEquals(['test' => ['value1']], $result['Attributes']);
+    }
 }
