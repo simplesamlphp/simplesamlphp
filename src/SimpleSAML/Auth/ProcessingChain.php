@@ -12,6 +12,7 @@ use SimpleSAML\Error;
 use SimpleSAML\Logger;
 use SimpleSAML\Module;
 use SimpleSAML\Utils;
+use Throwable;
 
 use function array_key_exists;
 use function array_shift;
@@ -168,8 +169,13 @@ class ProcessingChain
         $config['%priority'] = $priority;
         unset($config['class']);
 
-        /** @var \SimpleSAML\Auth\ProcessingFilter */
-        return new $className($config, null);
+        try {
+            /** @var \SimpleSAML\Auth\ProcessingFilter */
+            return new $className($config, null);
+        } catch (Throwable $e) {
+            Logger::error(sprintf('Authproc filter %s (priority %d) failed to load', $className, $priority));
+            throw $e;
+        }
     }
 
 
@@ -202,22 +208,27 @@ class ProcessingChain
 
         $state[self::FILTERS_INDEX] = $this->filters;
 
-        try {
-            while (count($state[self::FILTERS_INDEX]) > 0) {
-                $filter = array_shift($state[self::FILTERS_INDEX]);
+        while (count($state[self::FILTERS_INDEX]) > 0) {
+            $filter = array_shift($state[self::FILTERS_INDEX]);
+            try {
                 if ($filter->checkPrecondition($state) === true) {
                     $filter->process($state);
                 }
+            } catch (Error\Exception $e) {
+                self::logFilterException($filter);
+                // No need to convert the exception
+                throw $e;
+            } catch (Exception $e) {
+                self::logFilterException($filter);
+                /*
+                 * To be consistent with the exception we return after an redirect,
+                 * we convert this exception before returning it.
+                 */
+                throw new Error\UnserializableException($e);
+            } catch (Throwable $e) {
+                self::logFilterException($filter);
+                throw $e;
             }
-        } catch (Error\Exception $e) {
-            // No need to convert the exception
-            throw $e;
-        } catch (Exception $e) {
-            /*
-             * To be consistent with the exception we return after an redirect,
-             * we convert this exception before returning it.
-             */
-            throw new Error\UnserializableException($e);
         }
 
         // Completed
@@ -244,10 +255,15 @@ class ProcessingChain
                     $filter->process($state);
                 }
             } catch (Error\Exception $e) {
+                self::logFilterException($filter);
                 State::throwException($state, $e);
             } catch (Exception $e) {
+                self::logFilterException($filter);
                 $e = new Error\UnserializableException($e);
                 State::throwException($state, $e);
+            } catch (Throwable $e) {
+                self::logFilterException($filter);
+                throw $e;
             }
         }
 
@@ -306,8 +322,22 @@ class ProcessingChain
                 $filter->process($state);
             } catch (NoPassiveException $e) {
                 // Ignore \SAML2\Exception\Protocol\NoPassiveException exceptions
+            } catch (Throwable $e) {
+                self::logFilterException($filter);
+                throw $e;
             }
         }
+    }
+
+
+    /**
+     * Log which filter in the chain threw, so operators can tell filters of the same class apart.
+     *
+     * Only context for the exception, which is not always a failure: it may carry an answer for the SP.
+     */
+    private static function logFilterException(ProcessingFilter $filter): void
+    {
+        Logger::warning(sprintf('Exception in authproc filter %s (priority %d)', $filter::class, $filter->priority));
     }
 
 
