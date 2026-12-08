@@ -120,8 +120,10 @@ The code must return either `true` to run the filter, or `false` to skip it.
 
 ```php
 'authproc' => [
-    40 => 'core:TargetedID',
-    '%precondition' => 'return $attributes["displayName"] === "John Doe";',
+    40 => [
+        'class' => 'core:TargetedID',
+        '%precondition' => 'return $attributes["displayName"] === "John Doe";',
+    ],
 ],
 ```
 
