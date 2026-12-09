@@ -35,6 +35,13 @@ saml-sp-wrongAuthnContextClassRef:
   }
   methods: [GET]
 
+saml-sp-loginCompleted:
+  path: /sp/login-completed/{sourceId}
+  defaults: {
+    _controller: 'SimpleSAML\Module\saml\Controller\ServiceProvider::loginCompleted'
+  }
+  methods: [GET]
+
 saml-sp-assertionConsumerService-method-not-allowed:
   path: /sp/saml2-acs.php/{sourceId}
   defaults: {

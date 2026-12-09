@@ -38,6 +38,8 @@ use function count;
 use function end;
 use function get_class;
 use function is_null;
+use function preg_replace;
+use function rawurlencode;
 use function time;
 use function var_export;
 
@@ -259,6 +261,77 @@ class ServiceProvider
 
 
     /**
+     * Show the outcome of a completed login without a reusable return URL.
+     *
+     * @param string $sourceId The SP authentication source.
+     * @return \SimpleSAML\XHTML\Template
+     * @throws \SimpleSAML\Error\NoState If the SP session has expired.
+     */
+    public function loginCompleted(string $sourceId): Template
+    {
+        if (!$this->session->isValid($sourceId)) {
+            throw new Error\NoState();
+        }
+
+        return new Template($this->config, 'saml:sp/login_completed.twig');
+    }
+
+
+    /**
+     * Return the browser to the application using the completed login's destination.
+     *
+     * @param string $sourceId The SP authentication source.
+     * @param \SimpleSAML\Configuration $spMetadata The SP metadata.
+     * @param string|null $returnTo The destination saved in the session.
+     * @return \SimpleSAML\HTTP\RunnableResponse
+     * @throws \InvalidArgumentException If a return URL is malformed.
+     * @throws \SimpleSAML\Error\Exception If the configured landing page is not allowed.
+     */
+    private function resumeCompletedLogin(
+        string $sourceId,
+        Configuration $spMetadata,
+        ?string $returnTo,
+    ): RunnableResponse {
+        $httpUtils = new Utils\HTTP();
+        if (!$this->isReusableReturnURL($returnTo)) {
+            $landing = $spMetadata->getOptionalString('RelayState', null);
+            $returnTo = $httpUtils->checkURLAllowed($landing ?? '');
+            if (!$this->isReusableReturnURL($returnTo)) {
+                $returnTo = Module::getModuleURL('saml/sp/login-completed/' . rawurlencode($sourceId));
+            }
+        }
+
+        return new RunnableResponse([$httpUtils, 'redirectTrustedURL'], [$returnTo]);
+    }
+
+
+    /**
+     * The local POST restoration endpoint consumes the saved form on its first visit.
+     *
+     * @param string|null $url A saved or configured return URL.
+     * @return bool Whether the browser can return to this URL after the login completed.
+     * @throws \InvalidArgumentException If the URL is malformed.
+     */
+    private function isReusableReturnURL(?string $url): bool
+    {
+        if ($url === null || $url === '') {
+            return false;
+        }
+
+        $destination = Request::create((new Utils\HTTP())->normalizeURL($url));
+        $postURL = Module::getModuleURL('core/postredirect');
+        // Secure POST restoration can serve the same handler over HTTP.
+        if (!$destination->isSecure()) {
+            $postURL = preg_replace('#^https:#', 'http:', $postURL);
+        }
+        $postRedirect = Request::create($postURL);
+
+        return $destination->getPathInfo() !== $postRedirect->getPathInfo()
+            || $destination->getSchemeAndHttpHost() !== $postRedirect->getSchemeAndHttpHost();
+    }
+
+
+    /**
      * Handler for the Assertion Consumer Service.
      *
      * @param string $sourceId
@@ -305,7 +378,12 @@ class ServiceProvider
         $prevAuth = $this->session->getAuthData($sourceId, 'saml:sp:prevAuth');
 
         $httpUtils = new Utils\HTTP();
-        if ($prevAuth !== null && $prevAuth['id'] === $response->getId() && $prevAuth['issuer'] === $issuer) {
+        if (
+            $prevAuth !== null
+            && $prevAuth['id'] === $response->getId()
+            && $prevAuth['issuer'] === $issuer
+            && $this->session->isValid($sourceId)
+        ) {
             /**
              * OK, it looks like this message has the same issuer
              * and ID as the SP session we already have active. We
@@ -319,12 +397,7 @@ class ServiceProvider
                 'Duplicate SAML 2 response detected',
                 'ignoring the response and redirecting the user to the correct page.',
             ));
-            if (isset($prevAuth['redirect'])) {
-                return new RunnableResponse([$httpUtils, 'redirectTrustedURL'], [$prevAuth['redirect']]);
-            }
-
-            Logger::info('No RelayState or ReturnURL available, cannot redirect.');
-            throw new Error\Exception('Duplicate assertion received.');
+            return $this->resumeCompletedLogin($sourceId, $spMetadata, $prevAuth['redirect'] ?? null);
         }
 
         $idpMetadata = null;
@@ -346,6 +419,24 @@ class ServiceProvider
             try {
                 $state = $this->authState::loadState($stateId, 'saml:sp:sso');
             } catch (Exception $e) {
+                if (
+                    $e instanceof Error\NoState
+                    && ($prevAuth['inResponseTo'] ?? null) === $stateId
+                    && ($prevAuth['issuer'] ?? null) === $issuer
+                    && $this->session->isValid($sourceId)
+                    && $response->isSuccess()
+                ) {
+                    // Check the response against the completed request, then discard its assertions.
+                    // Authentication continues exclusively from the established session.
+                    Module\saml\Message::processResponse(
+                        $spMetadata,
+                        $source->getIdPMetadata($issuer),
+                        $response,
+                        $prevAuth['inResponseTo'],
+                        expectedIssuer: $prevAuth['issuer'],
+                    );
+                    return $this->resumeCompletedLogin($sourceId, $spMetadata, $prevAuth['redirect'] ?? null);
+                }
                 // something went wrong,
                 Logger::warning(sprintf(
                     'Could not load state specified by InResponseTo: %s Processing response as unsolicited.',
