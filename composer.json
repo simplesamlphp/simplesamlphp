@@ -69,7 +69,7 @@
         "phpmailer/phpmailer": "~7.0",
         "psr/event-dispatcher": "~1.0",
         "psr/log": "~3.0",
-        "robrichards/xmlseclibs": "^3.1.5",
+        "robrichards/xmlseclibs": "^5.0",
         "simplesamlphp/assert": "~3.0",
         "simplesamlphp/composer-module-installer": "~2.0",
         "simplesamlphp/saml2": "7.0.x-dev",
