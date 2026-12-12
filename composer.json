@@ -69,13 +69,13 @@
         "phpmailer/phpmailer": "~7.0",
         "psr/event-dispatcher": "~1.0",
         "psr/log": "~3.0",
-        "robrichards/xmlseclibs": "^3.1.5",
+        "robrichards/xmlseclibs": "^5.0",
         "simplesamlphp/assert": "~2.0",
         "simplesamlphp/composer-module-installer": "~1.7",
         "simplesamlphp/saml2": "~6.1",
-        "simplesamlphp/saml2-legacy": "~4.20",
+        "simplesamlphp/saml2-legacy": "~4.21",
         "simplesamlphp/simplesamlphp-assets-base": "~2.5.0",
-        "simplesamlphp/xml-common": "~2.7",
+        "simplesamlphp/xml-common": "~2.8",
         "simplesamlphp/xml-security": "~2.3",
         "symfony/cache": "~7.4",
         "symfony/config": "~7.4",
@@ -157,5 +157,5 @@
             "echo 'Post-install tasks completed!'"
         ]
     },
-    "version": "v2.5.5"
+    "version": "v2.5.6"
 }
