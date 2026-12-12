@@ -9,6 +9,9 @@ See the [upgrade notes](https://simplesamlphp.org/docs/stable/simplesamlphp-upgr
 
 Released TBD
 
+* session_id(): Session ID cannot be changed when a session is active" in requireAuth() with a stale session cookie (#2696)
+* NOTE: This update requires that you remove all existing sessions from your session store.
+
 ## Version 2.4.13
 
 Released 2026-11-26
