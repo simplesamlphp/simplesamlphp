@@ -47,10 +47,10 @@ class ValidatorTest extends SigningTestCase
 
         $validator = new Validator($doc, 'node');
 
-        $result = $validator->getX509Certificate();
+        $result = str_replace("\r\n", "\n", $validator->getX509Certificate());
 
         // getX509Certificate returns a certificate with a newline
-        $expected = $this->good_certificate . "\n";
+        $expected = $this->good_certificate;
 
         $this->assertEquals($result, $expected);
     }

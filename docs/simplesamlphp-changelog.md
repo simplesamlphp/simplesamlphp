@@ -5,11 +5,16 @@
 This document lists the changes between versions of SimpleSAMLphp.
 See the [upgrade notes](https://simplesamlphp.org/docs/stable/simplesamlphp-upgrade-notes.html) for specific information about upgrading.
 
-## Version 2.5.6
+## Version 2.5.7
 
 Released TBD
 
+## Version 2.5.6
+
+Released 2026-12-12
+
 * Prevent creating a new session until necessary (#2685)
+* Bump dependencies, fixing many vulnerabilities.
 
 ## Version 2.5.5
 
