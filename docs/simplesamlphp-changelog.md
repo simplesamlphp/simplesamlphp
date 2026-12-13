@@ -11,10 +11,11 @@ Released TBD
 
 ## Version 2.5.6
 
-Released 2026-12-12
+Released TBD
 
 * Prevent creating a new session until necessary (#2685)
 * Bump dependencies, fixing many vulnerabilities.
+* NOTE: This update requires that you remove all existing sessions from your session store.
 
 ## Version 2.5.5
 
