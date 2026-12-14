@@ -11,7 +11,7 @@ Released TBD
 
 ## Version 2.5.6
 
-Released TBD
+Released 2026-12-15
 
 * Prevent creating a new session until necessary (#2685)
 * Bump dependencies, fixing many vulnerabilities.
