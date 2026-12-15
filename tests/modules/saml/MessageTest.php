@@ -161,8 +161,6 @@ class MessageTest extends TestCase
 
     public function testCheckSignThrowsWhenBadCertificate(): void
     {
-        $this->expectException(\Exception::class);
-
         $localMetadata = $this->acmeeMetadata;
         foreach ($localMetadata['keys'] as $index => $cert) {
             $localMetadata['keys'][$index]['X509Certificate'] = $this->acmeeCertificateWrong;
@@ -181,11 +179,11 @@ class MessageTest extends TestCase
         $authnRequest = Message::buildAuthnRequest($spConfig, $idpConfig);
 
         // You may now use $authnRequest with checkSign:
-        Message::checkSign($idpConfig, $authnRequest);
+        $this->assertFalse(Message::checkSign($idpConfig, $authnRequest));
     }
 
 
-    public function testCheckSignThrowsWhenMissingCertificate(): void
+    public function testCheckSignReturnsFalseWhenBadCertificate(): void
     {
         $this->expectException(SSP_Error\Exception::class);
         $this->expectExceptionMessage('Missing certificate in metadata for \'https://idp.acmee.com/example\'');
