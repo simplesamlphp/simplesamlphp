@@ -335,6 +335,9 @@ The following attributes are available:
 
 `RelayState`
 :   The page the user should be redirected to after an IdP initiated SSO.
+    It also provides a landing page when a browser returns to a completed SP login
+    and the original destination would restore a form POST or has no return URL.
+    If there is no reusable landing page, SimpleSAMLphp shows an “Already signed in” page.
 
 `RequestInitiation`
 :   Enable the [Service Provider Request Initiation Protocol](https://wiki.oasis-open.org/security/RequestInitProtProf).
