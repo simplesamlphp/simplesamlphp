@@ -16,11 +16,17 @@ Release TBD
 
 * Added support for Redis as backend for storing consent (v1.6.0)
 
-## Version 2.5.6
+## Version 2.5.7
 
 Released TBD
 
+## Version 2.5.6
+
+Released 2026-12-15
+
 * Prevent creating a new session until necessary (#2685)
+* Bump dependencies, fixing many vulnerabilities.
+* NOTE: This update requires that you remove all existing sessions from your session store.
 
 ## Version 2.5.5
 

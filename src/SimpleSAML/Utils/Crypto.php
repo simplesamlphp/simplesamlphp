@@ -225,7 +225,7 @@ class Crypto
 
         $ret = [
             'PEM' => $data,
-            'password' => $metadata->getOptionalString($prefix . 'privatekey_pass', null),
+            'password' => $metadata->getOptionalString($prefix . 'privatekey_pass', ''),
         ];
 
         return $ret;

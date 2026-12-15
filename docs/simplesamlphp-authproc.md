@@ -120,8 +120,27 @@ The code must return either `true` to run the filter, or `false` to skip it.
 
 ```php
 'authproc' => [
-    40 => 'core:TargetedID',
-    '%precondition' => 'return $attributes["displayName"] === "John Doe";',
+    40 => [
+        'class' => 'core:TargetedID',
+        '%precondition' => 'return $attributes["displayName"] === "John Doe";',
+    ],
+],
+```
+
+## Naming filters
+
+Any filter can be given a name with the `%name` option, a short text that says what it is for.
+It does not change how the filter behaves. When a filter throws, whether while it is loaded or while it runs,
+a line is logged with its class, its priority and this name,
+which helps to tell apart several filters of the same class.
+
+```php
+'authproc' => [
+    54 => [
+        'class' => 'core:AttributeAlter',
+        '%name' => 'Full name from the HR system',
+        // ...
+    ],
 ],
 ```
 

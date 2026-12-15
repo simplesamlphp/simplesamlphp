@@ -81,7 +81,6 @@ class SessionHandlerPHP extends SessionHandler
         if (!headers_sent()) {
             session_name($this->cookie_name);
 
-            /** @psalm-suppress InvalidArgument */
             session_set_cookie_params([
                 'lifetime' => $params['lifetime'],
                 'path' => $params['path'],
@@ -180,23 +179,53 @@ class SessionHandlerPHP extends SessionHandler
             return null;
         }
 
+        $cookieId = $_COOKIE[$this->cookie_name];
+
         if (headers_sent()) {
-            // latest versions of PHP don't allow loading a session when output sent, get the ID from the cookie
-            return $_COOKIE[$this->cookie_name];
+            // latest versions of PHP don't allow loading a session when output has already been sent
+            return $cookieId;
         }
 
-        // do not rely on session_id() as it can return the ID of a previous session. Get it from the cookie instead.
-        session_id($_COOKIE[$this->cookie_name]);
+        /**
+         * If a session is already active we must be careful:
+         * - same ID  → just reuse it
+         * - different ID → close the current session first so we can safely switch
+         *
+         * This is the main source of the "session_id(): Session ID cannot be changed
+         * when a session is active" / "Ignoring session_start() because a session is
+         * already active" notices that appeared after #2685.
+         */
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            if (session_id() === $cookieId) {
+                return $cookieId;
+            }
+            // Different session is active – close it cleanly before switching.
+            session_write_close();
+        }
+
+        // Now it is safe to set the session ID that came from the cookie.
+        session_id($cookieId);
 
         $session_cookie_params = session_get_cookie_params();
 
         $httpUtils = new Utils\HTTP();
         if ($session_cookie_params['secure'] && !$httpUtils->isSecureCookieAllowed()) {
-            throw new Error\Exception('Session start with secure cookie not allowed on http (except on localhost).');
+            throw new Error\Exception(
+                'Session start with secure cookie not allowed on http (except on localhost).',
+            );
         }
 
+        /**
+         * @session_start() deliberately suppresses notices.
+         * A stale cookie (session file gone / empty) is a normal situation after
+         * GC, container restarts, etc. Upper layers (loadSession) will simply
+         * treat it as "no SimpleSAMLphp session" and create a fresh one.
+         */
         @session_start();
-        return session_id();
+
+        // Prefer the ID that PHP actually has, fall back to the cookie value.
+        $id = session_id();
+        return $id !== '' ? $id : $cookieId;
     }
 
 
@@ -337,13 +366,12 @@ class SessionHandlerPHP extends SessionHandler
             );
         }
 
-        if (session_id() !== '') {
-            // session already started, close it
+        // Close any currently active session before we change the ID.
+        if (session_status() === PHP_SESSION_ACTIVE) {
             session_write_close();
         }
 
         if (array_key_exists('expire', $cookieParams)) {
-            // Similar to the Utils\HTTP::setCookie()
             if (isset($cookieParams['expire'])) {
                 $expire = intval($cookieParams['expire']);
                 $cookieParams['lifetime'] = $expire;
@@ -351,7 +379,6 @@ class SessionHandlerPHP extends SessionHandler
             }
         }
 
-        /** @psalm-suppress InvalidArgument */
         session_set_cookie_params($cookieParams);
 
         session_id(strval($sessionID));
