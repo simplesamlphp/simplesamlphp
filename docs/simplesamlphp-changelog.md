@@ -5,11 +5,16 @@
 This document lists the changes between versions of SimpleSAMLphp.
 See the [upgrade notes](https://simplesamlphp.org/docs/stable/simplesamlphp-upgrade-notes.html) for specific information about upgrading.
 
-## Version 2.4.14
+## Version 2.4.15
 
 Released TBD
 
+## Version 2.4.14
+
+Released 2026-12-16
+
 * session_id(): Session ID cannot be changed when a session is active" in requireAuth() with a stale session cookie (#2696)
+* Bump dependencies, fixing many vulnerabilities.
 * NOTE: This update requires that you remove all existing sessions from your session store.
 
 ## Version 2.4.13
