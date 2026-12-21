@@ -324,11 +324,16 @@ class HTTPTest extends ClearStateTestCase
         $original = $_SERVER;
 
         Configuration::loadFromArray([
+            // Absolute baseurlpath so the configured host is trusted
+            'baseurlpath'         => 'https://sp.example.com/simplesaml/',
             'trusted.url.domains' => ['sp.example.com', 'app.example.com'],
-            'trusted.url.regex' => false,
+            'trusted.url.regex'   => false,
         ], '[ARRAY]', 'simplesaml');
 
         $_SERVER['REQUEST_URI'] = '/module.php';
+        // Host header must not matter when baseurlpath is absolute
+        $_SERVER['HTTP_HOST']   = 'evil.example';
+        $_SERVER['SERVER_NAME'] = 'evil.example';
 
         $allowed = [
             'https://sp.example.com/',
@@ -339,7 +344,7 @@ class HTTPTest extends ClearStateTestCase
 
         $httpUtils = new Utils\HTTP();
         foreach ($allowed as $url) {
-            $this->assertEquals($httpUtils->checkURLAllowed($url), $url);
+            $this->assertEquals($url, $httpUtils->checkURLAllowed($url));
         }
 
         $this->expectException(\SimpleSAML\Error\Exception::class);
@@ -357,11 +362,14 @@ class HTTPTest extends ClearStateTestCase
         $original = $_SERVER;
 
         Configuration::loadFromArray([
+            'baseurlpath'         => 'https://sp.example.com/simplesaml/',
             'trusted.url.domains' => ['.*\.example\.com'],
-            'trusted.url.regex' => true,
+            'trusted.url.regex'   => true,
         ], '[ARRAY]', 'simplesaml');
 
         $_SERVER['REQUEST_URI'] = '/module.php';
+        $_SERVER['HTTP_HOST']   = 'evil.example';
+        $_SERVER['SERVER_NAME'] = 'evil.example';
 
         $allowed = [
             'https://sp.example.com/',
@@ -374,7 +382,7 @@ class HTTPTest extends ClearStateTestCase
 
         $httpUtils = new Utils\HTTP();
         foreach ($allowed as $url) {
-            $this->assertEquals($httpUtils->checkURLAllowed($url), $url);
+            $this->assertEquals($url, $httpUtils->checkURLAllowed($url));
         }
 
         $this->expectException(\SimpleSAML\Error\Exception::class);
@@ -437,16 +445,18 @@ class HTTPTest extends ClearStateTestCase
     public function testCheckURLAllowedWithRegexWithoutDelimiters(): void
     {
         $original = $_SERVER;
-        $httpUtils = new Utils\HTTP();
 
         Configuration::loadFromArray([
+            // Absolute baseurlpath so the configured host is trusted
+            'baseurlpath'        => 'https://app.example.com/simplesaml/',
             'trusted.url.domains' => ['app\.example\.com'],
-            'trusted.url.regex' => true,
+            'trusted.url.regex'  => true,
         ], '[ARRAY]', 'simplesaml');
 
         $_SERVER['REQUEST_URI'] = '/module.php';
 
         $this->expectException(Error\Exception::class);
+        $httpUtils = new Utils\HTTP();
         $httpUtils->checkURLAllowed('https://app.example.com.evil.com');
 
         $_SERVER = $original;

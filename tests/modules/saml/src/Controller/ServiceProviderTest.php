@@ -59,12 +59,20 @@ class ServiceProviderTest extends TestCase
         $_SERVER['REQUEST_URI'] = '/dummy';
         $_SERVER['REQUEST_METHOD'] = 'GET';
 
+        // Ensure a stable Host for relative target → absolute URL normalization
+        $_SERVER['HTTP_HOST']   = 'localhost';
+        $_SERVER['SERVER_NAME'] = 'localhost';
+        $_SERVER['SERVER_PORT'] = '80';
+        unset($_SERVER['HTTPS']);
+
         $this->httpUtils = new Utils\HTTP();
         $this->session = Session::getSessionFromRequest();
         $this->config = Configuration::loadFromArray(
             [
                 'module.enable' => ['saml' => true],
                 'admin.protectmetadata' => false,
+                // Absolute baseurlpath → self-host is trusted under the new rules
+                'baseurlpath'         => 'http://localhost/simplesaml/',
                 'trusted.url.domains' => ['example.org'],
             ],
             '[ARRAY]',
