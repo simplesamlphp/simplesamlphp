@@ -327,19 +327,14 @@ class MDQ extends MetaDataStorageSource
         // look at Metadata Query Protocol: https://github.com/iay/md-query/blob/master/draft-young-md-query.txt
         $mdq_url = $this->server . '/entities/' . urlencode($entityId);
 
-        $client = $this->httpUtils->createHttpClient([
-            'headers' => ['Accept' => 'application/samlmetadata+xml'],
-        ]);
-
         Logger::debug(sprintf('%s: downloading metadata for "%s" from [%s]', __CLASS__, $entityId, $mdq_url));
-        $httpUtils = new Utils\HTTP();
         $context = [
             'http' => [
                 'header' => 'Accept: application/samlmetadata+xml',
             ],
         ];
         try {
-            $xmldata = $httpUtils->fetch($mdq_url, $context);
+            $xmldata = $this->httpUtils->fetch($mdq_url, $context);
         } catch (Exception $e) {
             // Avoid propagating the exception, make sure we can handle the error later
             $xmldata = false;
