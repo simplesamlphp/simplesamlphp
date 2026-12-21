@@ -452,85 +452,123 @@ class HTTP
     /**
      * Check if a URL is valid and is in our list of allowed URLs.
      *
-     * @param string $url The URL to check.
-     * @param string[]|null $trustedSites An optional whitelist of domains. If none specified, the 'trusted.url.domains'
-     * configuration directive will be used.
+     * Security notes:
+     * - The request Host header is never trusted for the whitelist.
+     * - The current host is only auto-added when 'baseurlpath' is an absolute URL
+     *   (i.e. the host is administrator-controlled).
+     * - When 'baseurlpath' is relative, allowed hosts must be listed explicitly
+     *   in 'trusted.url.domains'.
      *
-     * @return string The normalized URL itself if it is allowed. An empty string if the $url parameter is empty as
-     * defined by the empty() function.
+     * @param string     $url          The URL to check.
+     * @param string[]|null $trustedSites Optional whitelist of domains. If null,
+     *                                    the 'trusted.url.domains' configuration
+     *                                    directive is used.
+     *
+     * @return string The normalized URL itself if it is allowed.
+     *                An empty string if the $url parameter is empty.
+     *
      * @throws \InvalidArgumentException If the URL is malformed.
      * @throws \SimpleSAML\Error\Exception If the URL is not allowed by configuration.
-     *
      */
     public function checkURLAllowed(string $url, ?array $trustedSites = null): string
     {
         if (empty($url)) {
             return '';
         }
+
         $url = $this->normalizeURL($url);
 
         if (!$this->isValidURL($url)) {
             throw new Error\Exception('Invalid URL: ' . $url);
         }
 
-        // get the white list of domains
+        // Load whitelist from configuration when not provided by the caller
         if ($trustedSites === null) {
             $trustedSites = Configuration::getInstance()->getOptionalArray('trusted.url.domains', null);
         }
 
-        // validates the URL's host is among those allowed
-        if (is_array($trustedSites)) {
-            $components = parse_url($url);
-            $hostname = $components['host'];
+        // When trusted.url.domains is null the check is completely disabled
+        // (legacy behaviour – strongly discouraged).
+        if (!is_array($trustedSites)) {
+            return $url;
+        }
 
-            // check for userinfo
-            if (
-                (isset($components['user'])
-                && strpos($components['user'], '\\') !== false)
-                || (isset($components['pass'])
-                && strpos($components['pass'], '\\') !== false)
-            ) {
-                throw new Error\Exception('Invalid URL: ' . $url);
-            }
+        $components = parse_url($url);
 
-            // allow URLs with standard ports specified (non-standard ports must then be allowed explicitly)
-            if (
-                isset($components['port'])
-                && (($components['scheme'] === 'http'
-                && $components['port'] !== 80)
-                || ($components['scheme'] === 'https'
-                && $components['port'] !== 443))
-            ) {
-                $hostname = $hostname . ':' . $components['port'];
-            }
+        if ($components === false || !isset($components['host'])) {
+            throw new Error\Exception('Invalid URL (unable to parse host): ' . $url);
+        }
 
-            $self_host = $this->getSelfHostWithNonStandardPort();
+        // Reject URLs that contain userinfo – classic open-redirect / SSRF vector
+        if (isset($components['user']) || isset($components['pass'])) {
+            throw new Error\Exception('Invalid URL (userinfo not allowed): ' . $url);
+        }
 
-            $trustedRegex = Configuration::getInstance()->getOptionalValue('trusted.url.regex', null);
+        // Also reject any backslash that could be used for authority confusion
+        if (
+            (isset($components['user']) && strpos($components['user'], '\\') !== false)
+            || (isset($components['pass']) && strpos($components['pass'], '\\') !== false)
+        ) {
+            throw new Error\Exception('Invalid URL: ' . $url);
+        }
 
-            $trusted = false;
-            if (!in_array($trustedRegex, [null, false])) {
-                // add self host to the white list
-                $trustedSites[] = preg_quote($self_host);
-                foreach ($trustedSites as $regex) {
-                    // Add start and end delimiters.
-                    $regex = "@^{$regex}$@";
-                    if (preg_match($regex, $hostname)) {
-                        $trusted = true;
-                        break;
-                    }
-                }
-            } else {
-                // add self host to the white list
-                $trustedSites[] = $self_host;
-                $trusted = in_array($hostname, $trustedSites, true);
-            }
+        $hostname = strtolower($components['host']);
 
-            // throw exception due to redirection to untrusted site
-            if (!$trusted) {
-                throw new Error\Exception('URL not allowed: ' . $url);
+        // Include non-standard ports in the hostname that will be compared
+        if (isset($components['port'])) {
+            $scheme = strtolower($components['scheme'] ?? 'http');
+            $isNonStandard =
+                ($scheme === 'http'  && $components['port'] !== 80)
+                || ($scheme === 'https' && $components['port'] !== 443);
+
+            if ($isNonStandard) {
+                $hostname .= ':' . $components['port'];
             }
         }
+
+        // ------------------------------------------------------------------
+        // Strong mitigation: only auto-trust the self-host when it comes from
+        // an absolute baseurlpath (administrator-controlled).
+        // ------------------------------------------------------------------
+        $baseURL = Configuration::getInstance()->getOptionalString('baseurlpath', 'simplesaml/');
+
+        $selfHostIsConfigured = (bool) preg_match('#^https?://#i', $baseURL);
+
+        $trustedRegex = Configuration::getInstance()->getOptionalValue('trusted.url.regex', null);
+        if ($selfHostIsConfigured) {
+            // Safe – host originates from configuration, not from the request
+            $self_host = strtolower($this->getSelfHostWithNonStandardPort());
+
+            if (!in_array($trustedRegex, [null, false], true)) {
+                $trustedSites[] = preg_quote($self_host, '@');
+            } else {
+                $trustedSites[] = $self_host;
+            }
+        }
+        // else: relative baseurlpath → do NOT add the request-derived host.
+        // The administrator must list allowed hosts explicitly.
+
+        $trusted = false;
+        if (!in_array($trustedRegex, [null, false], true)) {
+            // Regex mode
+            foreach ($trustedSites as $regex) {
+                // Ensure the pattern is anchored
+                $pattern = '@^' . $regex . '$@i';   // case-insensitive
+                if (@preg_match($pattern, $hostname) === 1) {
+                    $trusted = true;
+                    break;
+                }
+            }
+        } else {
+            // Exact string match (case-insensitive)
+            $trustedSites = array_map('strtolower', $trustedSites);
+            $trusted = in_array($hostname, $trustedSites, true);
+        }
+
+        if (!$trusted) {
+            throw new Error\Exception('URL not allowed: ' . $url);
+        }
+
         return $url;
     }
 
@@ -1267,5 +1305,17 @@ class HTTP
         if (!defined('SIMPLESAMLPHP_TEST_NOEXIT')) {
             exit(0);
         }
+    }
+
+
+    /**
+     * Returns true when baseurlpath is an absolute URL.
+     * In that case the host is considered administrator-controlled and safe
+     * to add to the redirect whitelist automatically.
+     */
+    private function isSelfHostConfigured(): bool
+    {
+        $baseURL = Configuration::getInstance()->getOptionalString('baseurlpath', 'simplesaml/');
+        return (bool) preg_match('#^https?://#i', $baseURL);
     }
 }
