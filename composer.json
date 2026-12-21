@@ -123,6 +123,14 @@
             "simplesamlphp/composer-module-installer": true,
             "simplesamlphp/composer-xmlprovider-installer": true
         },
+        "policy": {
+            "advisories": {
+                "ignore-id": {
+                    "PKSA-qm13-mzrz-mrcy": "WONT-FIX: upgrade to v4.21+ instead",
+                    "PKSA-b8d5-f8d4-sfzq": "Solved in the saml2-library instead"
+                }
+            }
+        },
         "audit": {
             "block-insecure": false
         }
@@ -146,5 +154,5 @@
             "echo 'Post-install tasks completed!'"
         ]
     },
-    "version": "v2.4.14"
+    "version": "2.4.15"
 }
