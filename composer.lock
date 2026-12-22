@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "845d31abc499ce84a940ab92686314ca",
+    "content-hash": "8867c724add37f7da6717301c21af870",
     "packages": [
         {
             "name": "gettext/gettext",
@@ -7160,5 +7160,5 @@
         "ext-curl": "*",
         "ext-pdo_sqlite": "*"
     },
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }
