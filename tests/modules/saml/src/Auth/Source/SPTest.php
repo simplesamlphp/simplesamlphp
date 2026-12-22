@@ -10,7 +10,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use SAML2\{AuthnRequest, LogoutRequest};
 use SAML2\Constants;
 use SAML2\DOMDocumentFactory;
-use SAML2\Utils;
 use SAML2\XML\Chunk;
 use SAML2\XML\saml\NameID;
 use SimpleSAML\Assert\AssertionFailedException;
