@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "8867c724add37f7da6717301c21af870",
+    "content-hash": "98ca63d2870b867fa9f5d634a402f083",
     "packages": [
         {
             "name": "gettext/gettext",
@@ -1286,16 +1286,16 @@
         },
         {
             "name": "simplesamlphp/xml-security",
-            "version": "v1.13.13",
+            "version": "v1.13.14",
             "source": {
                 "type": "git",
                 "url": "https://github.com/simplesamlphp/xml-security.git",
-                "reference": "1a0b13bf6243b9e63461ef7174efff9f7dbfbb89"
+                "reference": "b60f17f3b4f6d8ff9dcd3a7333aeb42f780e43a6"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/simplesamlphp/xml-security/zipball/1a0b13bf6243b9e63461ef7174efff9f7dbfbb89",
-                "reference": "1a0b13bf6243b9e63461ef7174efff9f7dbfbb89",
+                "url": "https://api.github.com/repos/simplesamlphp/xml-security/zipball/b60f17f3b4f6d8ff9dcd3a7333aeb42f780e43a6",
+                "reference": "b60f17f3b4f6d8ff9dcd3a7333aeb42f780e43a6",
                 "shasum": ""
             },
             "require": {
@@ -1344,9 +1344,10 @@
             ],
             "support": {
                 "issues": "https://github.com/simplesamlphp/xml-security/issues",
-                "source": "https://github.com/simplesamlphp/xml-security/tree/v1.13.13"
+                "source": "https://github.com/simplesamlphp/xml-security/tree/v1.13.14"
             },
-            "time": "2026-11-27T23:11:41+00:00"
+            "time": "2026-12-23T11:29:27+00:00",
+            "published-time": "2026-12-23T11:29:50+00:00"
         },
         {
             "name": "simplesamlphp/xml-soap",

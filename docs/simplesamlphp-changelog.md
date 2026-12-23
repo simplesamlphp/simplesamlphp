@@ -5,13 +5,13 @@
 This document lists the changes between versions of SimpleSAMLphp.
 See the [upgrade notes](https://simplesamlphp.org/docs/stable/simplesamlphp-upgrade-notes.html) for specific information about upgrading.
 
-## Version 2.4.16
+## Version 2.4.18
 
 Released TBD
 
-## Version 2.4.15
+## Version 2.4.15 - 2.4.17
 
-Released 2026-12-21
+Released 2026-12-23
 
 * Bugfix: Host header injection in trusted-URL check allows open redirects
 * Bump dependencies, fixing many vulnerabilities.
