@@ -1436,16 +1436,16 @@
         },
         {
             "name": "simplesamlphp/saml2",
-            "version": "v6.3.6",
+            "version": "v6.3.7",
             "source": {
                 "type": "git",
                 "url": "https://github.com/simplesamlphp/saml2.git",
-                "reference": "8599559f4dad8aca9ff1fef9da8216b16a39982f"
+                "reference": "49b92a5b17603326cee7c8fd8a58fd1ea0dc00ba"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/simplesamlphp/saml2/zipball/8599559f4dad8aca9ff1fef9da8216b16a39982f",
-                "reference": "8599559f4dad8aca9ff1fef9da8216b16a39982f",
+                "url": "https://api.github.com/repos/simplesamlphp/saml2/zipball/49b92a5b17603326cee7c8fd8a58fd1ea0dc00ba",
+                "reference": "49b92a5b17603326cee7c8fd8a58fd1ea0dc00ba",
                 "shasum": ""
             },
             "require": {
@@ -1508,10 +1508,10 @@
             "description": "SAML2 PHP library from SimpleSAMLphp",
             "support": {
                 "issues": "https://github.com/simplesamlphp/saml2/issues",
-                "source": "https://github.com/simplesamlphp/saml2/tree/v6.3.6"
+                "source": "https://github.com/simplesamlphp/saml2/tree/v6.3.7"
             },
-            "time": "2026-12-14T20:50:00+00:00",
-            "published-time": "2026-12-14T22:28:39+00:00"
+            "time": "2026-12-21T20:12:33+00:00",
+            "published-time": "2026-12-24T21:12:48+00:00"
         },
         {
             "name": "simplesamlphp/saml2-legacy",
