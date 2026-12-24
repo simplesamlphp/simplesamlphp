@@ -125,8 +125,7 @@ class ScopedIssuer extends Auth\ProcessingFilter
      *
      * @param array $state
      * @return string|null
-     * @throws \SimpleSAML\Assert\AssertionFailedException if the scope is an empty string
-     * @throws \SimpleSAML\SAML2\Exception\ProtocolViolationException if the pre-conditions are not met
+     * @throws \SimpleSAML\Assert\AssertionFailedException if the scope is an empty string or contains illegal characters
      */
     protected function getScopedAttribute(array $state): ?string
     {
