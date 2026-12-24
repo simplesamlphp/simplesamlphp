@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace SimpleSAML\Test\XML;
 
-use DOMElement;
 use Exception;
 use PHPUnit\Framework\Attributes\CoversClass;
 use SimpleSAML\Test\SigningTestCase;
@@ -34,22 +33,18 @@ class ValidatorTest extends SigningTestCase
     public function testGetX509Certificate(): void
     {
         $doc = DOMDocumentFactory::fromString('<node>value</node>');
-
-        /** @psalm-var \DOMElement $node */
+        /** @var \DOMElement $node */
         $node = $doc->getElementsByTagName('node')->item(0);
-
-        $signature_parent = $doc->appendChild(new DOMElement('signature_parent'));
 
         $signer = new Signer([]);
         $signer->loadPrivateKey($this->good_private_key_file, null, true);
         $signer->loadCertificate($this->good_certificate_file, true);
-        $signer->sign($node, $signature_parent);
+        // Insert Signature into the signed node (enveloped) — required for xmlseclibs 5.x
+        $signer->sign($node, $node);
 
-        $validator = new Validator($doc, 'node');
+        $validator = new Validator($doc, 'Id');
 
         $result = str_replace("\r\n", "\n", $validator->getX509Certificate());
-
-        // getX509Certificate returns a certificate with a newline
         $expected = $this->good_certificate;
 
         $this->assertEquals($result, $expected);
@@ -62,24 +57,20 @@ class ValidatorTest extends SigningTestCase
     {
         $doc = DOMDocumentFactory::fromString('<node>value</node>');
 
-        /** @psalm-var \DOMElement $node */
+        /** @var \DOMElement $node */
         $node = $doc->getElementsByTagName('node')->item(0);
-
-        $signature_parent = $doc->appendChild(new DOMElement('signature_parent'));
 
         $signer = new Signer([]);
         $signer->loadPrivateKey($this->good_private_key_file, null, true);
-        $signer->sign($node, $signature_parent);
+        $signer->sign($node, $node);
 
         $validator = new Validator(
             $doc,
-            'node',
+            'Id',
             ['PEM' => $this->good_certificate],
         );
 
-        $result = $validator->isNodeValidated($node);
-
-        $this->assertTrue($result);
+        $this->assertTrue($validator->isNodeValidated($node));
     }
 
 
@@ -89,26 +80,23 @@ class ValidatorTest extends SigningTestCase
     {
         $doc = DOMDocumentFactory::fromString('<parent><node1>value1</node1><node2>value2</node2></parent>');
 
-        /** @psalm-var \DOMElement $node1 */
+        /** @var \DOMElement $node1 */
         $node1 = $doc->getElementsByTagName('node1')->item(0);
 
-        /** @psalm-var \DOMElement $node2 */
+        /** @var \DOMElement $node2 */
         $node2 = $doc->getElementsByTagName('node2')->item(0);
-
-        $signature_parent = $doc->appendChild(new DOMElement('signature_parent'));
 
         $signer = new Signer([]);
         $signer->loadPrivateKey($this->good_private_key_file, null, true);
-        $signer->sign($node1, $signature_parent);
+        // Sign node1, insert Signature into node1 (enveloped)
+        $signer->sign($node1, $node1);
 
         $validator = new Validator(
             $doc,
-            'node1',
+            'Id',
             ['PEM' => $this->good_certificate],
         );
 
-        $result = $validator->isNodeValidated($node2);
-
-        $this->assertFalse($result);
+        $this->assertFalse($validator->isNodeValidated($node2));
     }
 }

@@ -64,6 +64,10 @@ class Validator
         // Create an XML security object
         $objXMLSecDSig = new XMLSecurityDSig();
 
+        // Overrule some settings legacy mode without enabling full legacy mode
+        $objXMLSecDSig->allowedSignatureAlgorithms = XMLSecurityDSig::SUPPORTED_SIGNATURE_ALGORITHMS;
+        $objXMLSecDSig->allowedDigestAlgorithms = XMLSecurityDSig::SUPPORTED_DIGEST_ALGORITHMS;
+
         // Add the id attribute if the user passed in an id attribute
         if ($idAttribute !== null) {
             if (is_string($idAttribute)) {
