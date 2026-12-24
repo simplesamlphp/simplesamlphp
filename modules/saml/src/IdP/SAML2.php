@@ -192,8 +192,11 @@ class SAML2
      * @param string|null               $ProtocolBinding ProtocolBinding from request.
      * @param int|null                  $AssertionConsumerServiceIndex AssertionConsumerServiceIndex from request.
      * @param bool                      $authnRequestSigned Whether or not the authn request was signed.
+     * @param bool                      $ignoreUnknownURL Whether to use the default endpoint if the requested
+     *                                                    AssertionConsumerServiceURL is not in the SP metadata.
      *
      * @return array|null  Array with the Location and Binding we should use for the response.
+     * @throws \SimpleSAML\Error\BadRequest If the requested AssertionConsumerServiceURL is not in the SP metadata.
      */
     private static function getAssertionConsumerService(
         array $supportedBindings,
@@ -202,6 +205,7 @@ class SAML2
         ?string $ProtocolBinding = null,
         ?int $AssertionConsumerServiceIndex = null,
         bool $authnRequestSigned = false,
+        bool $ignoreUnknownURL = true,
     ): ?array {
         /* We want to pick the best matching endpoint in the case where for example
          * only the ProtocolBinding is given. We therefore pick endpoints with the
@@ -291,6 +295,19 @@ class SAML2
             );
         }
 
+        /*
+         * The response must be sent to the requested URL, and that URL must be associated with the SP.
+         * That isn't possible with a URL that is not in the metadata, so refuse the request.
+         */
+        if ($AssertionConsumerServiceURL !== null && $ignoreUnknownURL === false) {
+            $knownURLs = array_column($spMetadata->getEndpoints('AssertionConsumerService'), 'Location');
+            if (!in_array($AssertionConsumerServiceURL, $knownURLs, true)) {
+                throw new Error\BadRequest(
+                    'The AssertionConsumerServiceURL in the authentication request is not in the SP metadata.',
+                );
+            }
+        }
+
         // we have no good endpoints. Our last resort is to just use the default endpoint
         return $spMetadata->getDefaultEndpoint('AssertionConsumerService', $supportedBindings);
     }
@@ -320,6 +337,7 @@ class SAML2
         }
 
         $authnRequestSigned = false;
+        $ignoreUnknownURL = true;
         $username = null;
 
         if (isset($_REQUEST['spentityid']) || isset($_REQUEST['providerId'])) {
@@ -416,6 +434,14 @@ class SAML2
 
             $authnRequestSigned = Message::validateMessage($spMetadata, $idpMetadata, $request);
 
+            $ignoreUnknownURL = $spMetadata->getOptionalBoolean('ignoreUnknownAssertionConsumerServiceURL', null);
+            if ($ignoreUnknownURL === null) {
+                $ignoreUnknownURL = $idpMetadata->getOptionalBoolean(
+                    'ignoreUnknownAssertionConsumerServiceURL',
+                    false,
+                );
+            }
+
             $relayState = $request->getRelayState();
 
             $requestId = $request->getId();
@@ -468,6 +494,7 @@ class SAML2
             $protocolBinding,
             $consumerIndex,
             $authnRequestSigned,
+            $ignoreUnknownURL,
         );
         if ($acsEndpoint === null) {
             throw new Exception('Unable to use any of the ACS endpoints found for SP \'' . $spEntityId . '\'');

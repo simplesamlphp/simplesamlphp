@@ -6,7 +6,10 @@ namespace SimpleSAML\Test\Module\saml\IdP;
 
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use SAML2\Constants;
 use SimpleSAML\Configuration;
+use SimpleSAML\Error\BadRequest;
 use SimpleSAML\Error\Exception;
 use SimpleSAML\IdP;
 use SimpleSAML\Metadata\MetaDataStorageHandlerSerialize;
@@ -228,6 +231,165 @@ EOT;
             ));
 
         /** @psalm-suppress InvalidArgument */
+        SAML2::receiveAuthnRequest($idpStub);
+
+        return $state;
+    }
+
+
+    /**
+     * Test that an authentication request can pick any of the endpoints in the SP metadata.
+     */
+    public function testAuthnRequestWithKnownConsumerURL(): void
+    {
+        $state = $this->authnRequestHelper(['AssertionConsumerServiceURL' => 'https://sp.example.org/acs2']);
+
+        $this->assertEquals('https://sp.example.org/acs2', $state['saml:ConsumerURL']);
+    }
+
+
+    /**
+     * Test that an authentication request without an endpoint gets the default one.
+     */
+    public function testAuthnRequestWithoutConsumerURL(): void
+    {
+        $state = $this->authnRequestHelper([]);
+
+        $this->assertEquals('https://sp.example.org/acs1', $state['saml:ConsumerURL']);
+    }
+
+
+    /**
+     * Test that an unknown AssertionConsumerServiceIndex still gets the default endpoint.
+     */
+    public function testAuthnRequestWithUnknownConsumerIndex(): void
+    {
+        $state = $this->authnRequestHelper(['AssertionConsumerServiceIndex' => '9']);
+
+        $this->assertEquals('https://sp.example.org/acs1', $state['saml:ConsumerURL']);
+    }
+
+
+    /**
+     * Test that an authentication request is refused if its AssertionConsumerServiceURL is not in the SP metadata.
+     *
+     * @param array $spOptions Additional SP metadata
+     * @param array $idpOptions Additional IdP metadata
+     */
+    #[DataProvider('refuseUnknownConsumerURLProvider')]
+    public function testAuthnRequestWithUnknownConsumerURL(array $spOptions, array $idpOptions): void
+    {
+        $this->expectException(BadRequest::class);
+        $this->expectExceptionMessage('AssertionConsumerServiceURL');
+
+        $this->authnRequestHelper(
+            ['AssertionConsumerServiceURL' => 'https://sp.example.org/unknown'],
+            $spOptions,
+            $idpOptions,
+        );
+    }
+
+
+    /**
+     * @return array<string, array{0: array, 1: array}>
+     */
+    public static function refuseUnknownConsumerURLProvider(): array
+    {
+        return [
+            'default' => [[], []],
+            'SP overrides IdP' => [
+                ['ignoreUnknownAssertionConsumerServiceURL' => false],
+                ['ignoreUnknownAssertionConsumerServiceURL' => true],
+            ],
+        ];
+    }
+
+
+    /**
+     * Test that an unknown AssertionConsumerServiceURL can be ignored.
+     *
+     * @param array $spOptions Additional SP metadata
+     * @param array $idpOptions Additional IdP metadata
+     */
+    #[DataProvider('ignoreUnknownConsumerURLProvider')]
+    public function testAuthnRequestIgnoreUnknownConsumerURL(array $spOptions, array $idpOptions): void
+    {
+        $state = $this->authnRequestHelper(
+            ['AssertionConsumerServiceURL' => 'https://sp.example.org/unknown'],
+            $spOptions,
+            $idpOptions,
+        );
+
+        $this->assertEquals('https://sp.example.org/acs1', $state['saml:ConsumerURL']);
+    }
+
+
+    /**
+     * @return array<string, array{0: array, 1: array}>
+     */
+    public static function ignoreUnknownConsumerURLProvider(): array
+    {
+        return [
+            'set for the IdP' => [[], ['ignoreUnknownAssertionConsumerServiceURL' => true]],
+            'set for the SP' => [['ignoreUnknownAssertionConsumerServiceURL' => true], []],
+        ];
+    }
+
+
+    /**
+     * Send an unsigned authentication request to the IdP with the HTTP-Redirect binding.
+     *
+     * @param array $attributes Additional attributes for the AuthnRequest element
+     * @param array $spOptions Additional SP metadata
+     * @param array $idpOptions Additional IdP metadata
+     * @return array The state array used for handling the authentication request.
+     */
+    private function authnRequestHelper(array $attributes, array $spOptions = [], array $idpOptions = []): array
+    {
+        $entityId = 'urn:example:simplesaml:sp';
+
+        Configuration::loadFromArray([
+            'baseurlpath' => 'https://idp.example.com/',
+            'metadata.sources' => [
+                ["type" => "serialize", "directory" => "/tmp"],
+            ],
+        ], '', 'simplesaml');
+        $metaHandler = new MetaDataStorageHandlerSerialize(['directory' => '/tmp']);
+        $metaHandler->saveMetadata($entityId, 'saml20-sp-remote', $spOptions + [
+            'entityid' => $entityId,
+            'AssertionConsumerService' => [
+                ['index' => 1, 'Binding' => Constants::BINDING_HTTP_POST, 'Location' => 'https://sp.example.org/acs1'],
+                ['index' => 2, 'Binding' => Constants::BINDING_HTTP_POST, 'Location' => 'https://sp.example.org/acs2'],
+            ],
+        ]);
+
+        $request = DOMDocumentFactory::fromString(
+            '<samlp:AuthnRequest xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol" ID="_1" Version="2.0"'
+            . ' IssueInstant="2026-01-01T00:00:00Z">'
+            . '<saml:Issuer xmlns:saml="urn:oasis:names:tc:SAML:2.0:assertion">' . $entityId . '</saml:Issuer>'
+            . '</samlp:AuthnRequest>',
+        );
+        foreach ($attributes as $name => $value) {
+            $request->documentElement->setAttribute($name, $value);
+        }
+
+        $_GET = ['SAMLRequest' => base64_encode(gzdeflate($request->saveXML($request->documentElement)))];
+        $_REQUEST = $_GET;
+        $_SERVER['REQUEST_METHOD'] = 'GET';
+        $_SERVER['QUERY_STRING'] = http_build_query($_GET);
+        $_SERVER['HTTP_HOST'] = 'idp.example.com';
+        $_SERVER['REQUEST_URI'] = '/module.php/saml/idp/singleSignOnService?' . $_SERVER['QUERY_STRING'];
+
+        $idpStub = $this->createStub(IdP::class);
+        $idpStub->method('getConfig')
+            ->willReturn(Configuration::loadFromArray($idpOptions + ['entityid' => 'https://idp-entity.id']));
+
+        $state = [];
+        $idpStub->method('handleAuthenticationRequest')
+            ->willReturnCallback(function (array $arg) use (&$state): void {
+                $state = $arg;
+            });
+
         SAML2::receiveAuthnRequest($idpStub);
 
         return $state;

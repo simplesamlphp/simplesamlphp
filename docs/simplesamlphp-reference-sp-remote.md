@@ -275,6 +275,14 @@ The following options can be set:
     no effect) or a callable.  When used as a callable, the static class method must accept the
     SP metadata config as a parameter and return a boolean.
 
+`ignoreUnknownAssertionConsumerServiceURL`
+:   What to do with an authentication request if its AssertionConsumerServiceURL is not in the metadata
+    of this SP. By default, the request is refused. Set this to `true` to ignore the requested URL and
+    to send the response to the default AssertionConsumerService of the SP.
+
+:   Note that this option also exists in the IdP-hosted metadata.
+    The value in the SP-remote metadata overrides the value in the IdP-hosted metadata.
+
 ## Encrypting assertions
 
 It is possible to encrypt the assertions sent to a SP. There are two modes of encryption
