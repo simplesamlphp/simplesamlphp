@@ -218,6 +218,13 @@ The following SAML 2.0 options are available:
     This certificate will be added to the generated metadata of the IdP,
     which is required by some SPs when using the HTTP-Artifact binding.
 
+`ignoreUnknownAssertionConsumerServiceURL`
+:   What to do with an authentication request if its AssertionConsumerServiceURL is not in the metadata
+    of the SP. By default, the request is refused. Set this to `true` to ignore the requested URL and
+    to send the response to the default AssertionConsumerService of the SP.
+
+:   Note that this option can be set for each SP in the [SP-remote metadata](./simplesamlphp-reference-sp-remote).
+
 `nameid.encryption`
 :   Whether NameIDs sent from this IdP should be encrypted. The default
     value is `FALSE`.

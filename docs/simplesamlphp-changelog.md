@@ -11,6 +11,8 @@ Release TBD
 
 * Support for session.datastore.limit configuration setting (#2670)
 * Change the response-code for unknown authsource from 500 > 404
+* Refuse authentication requests with an AssertionConsumerServiceURL that is not in the SP metadata.
+  Set `ignoreUnknownAssertionConsumerServiceURL` to get the old behaviour back (#2653)
 
 `consent`
 
