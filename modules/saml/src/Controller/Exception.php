@@ -35,6 +35,8 @@ class Exception
     /**
      * @param string[] $allowedMethods
      * @return \SimpleSAML\HTTP\RunnableResponse
+     *
+     * @throws \Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException
      */
     public function methodNotAllowed(array $allowedMethods): never
     {

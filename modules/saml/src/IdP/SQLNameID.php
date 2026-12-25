@@ -34,6 +34,8 @@ class SQLNameID
      * @param array $params Parameters
      * @param array $config
      * @return \PDOStatement object
+     *
+     * @throws \PDOException if the query fails
      */
     private static function read(string $query, array $params = [], array $config = []): PDOStatement
     {
@@ -54,6 +56,8 @@ class SQLNameID
      * @param array $params Parameters
      * @param array $config
      * @return int|false The number of rows affected by the query or false on error.
+     *
+     * @throws \PDOException if the query fails
      */
     private static function write(string $query, array $params = [], array $config = []): int|false
     {
@@ -214,6 +218,8 @@ class SQLNameID
      * @param string $user  The user's unique identificator (e.g. username).
      * @param array $config
      * @return string|null $value  The NameID value, or NULL of no NameID value was found.
+     *
+     * @throws \PDOException if the NameID cannot be fetched from the database
      */
     public static function get(
         string $idpEntityId,
@@ -274,6 +280,8 @@ class SQLNameID
      * @param string $spEntityId  The SP entityID.
      * @param array $config
      * @return array  Array of userid => NameID.
+     *
+     * @throws \PDOException if the identities cannot be fetched from the database
      */
     public static function getIdentities(string $idpEntityId, string $spEntityId, array $config = []): array
     {

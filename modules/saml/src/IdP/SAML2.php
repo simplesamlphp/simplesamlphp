@@ -301,6 +301,8 @@ class SAML2
      *
      * @param \SimpleSAML\IdP $idp The IdP we are receiving it for.
      * @throws \SimpleSAML\Error\BadRequest In case an error occurs when trying to receive the request.
+     * @throws \Exception if none of the ACS endpoints of the SP can be used
+     * @throws \SimpleSAML\Error\Error if the binding of the request is not supported
      */
     public static function receiveAuthnRequest(IdP $idp): void
     {
@@ -1347,6 +1349,7 @@ class SAML2
      * @return \SAML2\Assertion|\SAML2\EncryptedAssertion  The assertion.
      *
      * @throws \SimpleSAML\Error\Exception In case the encryption key type is not supported.
+     * @throws \SimpleSAML\Error\ConfigurationError if encryption is required, but the SP metadata has no encryption key
      */
     private static function encryptAssertion(
         Configuration $idpMetadata,

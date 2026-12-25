@@ -48,6 +48,9 @@ class WebBrowserSingleSignOn
      * And when the artifact is found, it sends a \SAML2\ArtifactResponse.
      *
      * @return \SimpleSAML\HTTP\RunnableResponse
+     *
+     * @throws \Exception if there is no datastore, or if the message is not an ArtifactResolve request
+     * @throws \SimpleSAML\Error\Error if the IdP or sending artifacts is not enabled, or the binding is not supported
      */
     public function artifactResolutionService(): RunnableResponse
     {
@@ -114,6 +117,8 @@ class WebBrowserSingleSignOn
      * to the SP with an Authentication Response.
      *
      * @return \SimpleSAML\HTTP\RunnableResponse
+     *
+     * @throws \SimpleSAML\Error\Error if the SAML 2.0 IdP is not enabled
      */
     public function singleSignOnService(): RunnableResponse
     {

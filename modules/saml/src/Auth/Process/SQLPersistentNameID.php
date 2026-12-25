@@ -99,6 +99,7 @@ class SQLPersistentNameID extends BaseNameIDGenerator
      * @return string|null The NameID value.
      *
      * @throws \SimpleSAML\Module\saml\Error if the NameID creation policy is invalid.
+     * @throws \Exception if no random value can be generated for a new NameID
      */
     protected function getValue(array &$state): ?string
     {

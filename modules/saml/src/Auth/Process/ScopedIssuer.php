@@ -86,6 +86,9 @@ class ScopedIssuer extends Auth\ProcessingFilter
      * Apply filter to dynamically set the saml:Issuer.
      *
      * @param array &$state  The current state.
+     *
+     * @throws \ArgumentCountError if the configured pattern needs more than one argument
+     * @throws \ValueError if the configured pattern contains an invalid format specifier
      */
     public function process(array &$state): void
     {
