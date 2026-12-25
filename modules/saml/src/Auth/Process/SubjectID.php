@@ -194,7 +194,7 @@ class SubjectID extends Auth\ProcessingFilter
      * @param array $state
      * @return string|null
      * @throws \SimpleSAML\Assert\AssertionFailedException if the scope is an empty string
-     * @throws \SAML2\Exception\ProtocolViolationException if the pre-conditions are not met
+     * @throws \SimpleSAML\SAML2\Exception\ProtocolViolationException if the pre-conditions are not met
      */
     protected function getScopeAttribute(array $state): ?string
     {
@@ -232,7 +232,7 @@ class SubjectID extends Auth\ProcessingFilter
      *
      * @param string $value
      * @return void
-     * @throws \SAML2\Exception\ProtocolViolationException if the post-conditions are not met
+     * @throws \SimpleSAML\SAML2\Exception\ProtocolViolationException if the post-conditions are not met
      */
     protected function validateGeneratedIdentifier(string $value): void
     {
