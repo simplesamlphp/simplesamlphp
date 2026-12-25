@@ -7,6 +7,7 @@ namespace SimpleSAML\Metadata;
 use DOMDocument;
 use DOMElement;
 use Exception;
+use ReflectionProperty;
 use RobRichards\XMLSecLibs\XMLSecurityKey;
 use SAML2\SignedElementHelper;
 use SAML2\XML\ds\X509Certificate;
@@ -163,6 +164,11 @@ class SAMLParser
     private array $validators = [];
 
     /**
+     * already trusted via parent or own signature
+     */
+    private bool $signatureValidated = false;
+
+    /**
      * @var \Symfony\Component\Filesystem\Filesystem
      */
     protected Filesystem $fileSystem;
@@ -174,14 +180,13 @@ class SAMLParser
      * @param \SAML2\XML\md\EntityDescriptor $entityElement The EntityDescriptor.
      * @param int|null                      $maxExpireTime The unix timestamp for when this entity should expire, or
      *     NULL if unknown.
-     * @param array                         $validators An array of parent elements that may validate this element.
      * @param array                         $parentExtensions An optional array of extensions from the parent element.
      */
     private function __construct(
         EntityDescriptor $entityElement,
         ?int $maxExpireTime,
-        array $validators = [],
         array $parentExtensions = [],
+        bool $signatureValidated = false,
     ) {
         $this->fileSystem = new Filesystem();
 
@@ -189,7 +194,7 @@ class SAMLParser
 
         $expireTime = self::getExpireTime($entityElement, $maxExpireTime);
 
-        $this->validators = $validators;
+        $this->signatureValidated = $signatureValidated;
         $this->validators[] = $entityElement;
 
         // process Extensions element, if it exists
@@ -362,69 +367,135 @@ class SAMLParser
     }
 
 
-    /**
-     * This function parses a DOMElement which represents either an EntityDescriptor element or an
-     * EntitiesDescriptor element. It will return an associative array of SAMLParser instances in both cases.
-     *
-     * @param \DOMElement|null $element The DOMElement which contains the EntityDescriptor element or the
-     *     EntitiesDescriptor element.
-     *
-     * @return \SimpleSAML\Metadata\SAMLParser[] An associative array of SAMLParser instances.
-     *   The key of the array will be the entity id.
-     * @throws \Exception if the document is empty or the root is an unexpected node.
-     */
-    public static function parseDescriptorsElement(?DOMElement $element = null): array
-    {
+    public static function parseDescriptorsElement(
+        ?DOMElement $element = null,
+        array $certificates = [],
+    ): array {
         if ($element === null) {
             throw new Exception('Document was empty.');
         }
 
         $xmlUtils = new Utils\XML();
-        if ($xmlUtils->isDOMNodeOfType($element, 'EntityDescriptor', '@md') === true) {
-            return self::processDescriptorsElement(new EntityDescriptor($element));
-        } elseif ($xmlUtils->isDOMNodeOfType($element, 'EntitiesDescriptor', '@md') === true) {
-            return self::processDescriptorsElement(new EntitiesDescriptor($element));
+        if ($xmlUtils->isDOMNodeOfType($element, 'EntityDescriptor', '@md')) {
+            $root = new EntityDescriptor($element);
+        } elseif ($xmlUtils->isDOMNodeOfType($element, 'EntitiesDescriptor', '@md')) {
+            $root = new EntitiesDescriptor($element);
         } else {
             throw new Exception('Unexpected root node: [' . $element->namespaceURI . ']:' . $element->localName);
         }
+
+        return self::walkDescriptors(
+            $root,
+            null,               // maxExpireTime
+            [],                 // parentExtensions
+            false,              // parentTrusted
+            $certificates,
+        );
     }
 
 
     /**
-     *
-     * @param \SAML2\XML\md\EntityDescriptor|\SAML2\XML\md\EntitiesDescriptor $element The element we should process.
-     * @param int|null              $maxExpireTime The maximum expiration time of the entities.
-     * @param array                 $validators The parent-elements that may be signed.
-     * @param array                 $parentExtensions An optional array of extensions from the parent element.
-     *
-     * @return \SimpleSAML\Metadata\SAMLParser[] Array of SAMLParser instances.
+     * @param list<string> $certificates  PEM locations / paths the caller trusts
+     * @return array<string, \SimpleSAML\Metadata\SAMLParser>
      */
-    private static function processDescriptorsElement(
+    private static function walkDescriptors(
         SignedElementHelper $element,
-        ?int $maxExpireTime = null,
-        array $validators = [],
-        array $parentExtensions = [],
+        ?int $maxExpireTime,
+        array $parentExtensions,
+        bool $parentTrusted,
+        array $certificates,
     ): array {
-        if ($element instanceof EntityDescriptor) {
-            $ret = new SAMLParser($element, $maxExpireTime, $validators, $parentExtensions);
-            $ret = [$ret->getEntityId() => $ret];
-            /** @var \SimpleSAML\Metadata\SAMLParser[] $ret */
-            return $ret;
+        $thisTrusted = false;
+
+        // Verify *this* element’s signature at most once
+        if (self::elementHasSignature($element)) {
+            if ($certificates === []) {
+                // Signed, but caller did not supply trust anchors — do not trust,
+                // but do not abort parsing either (matches older deferred validation).
+                $thisTrusted = false;
+            } else {
+                $thisTrusted = self::verifyElementSignature($element, $certificates);
+                if ($thisTrusted === false) {
+                    throw new Exception('Unable to verify signature.');
+                }
+            }
         }
 
+        $effectiveTrusted = $parentTrusted || $thisTrusted;
+
+        if ($element instanceof EntityDescriptor) {
+            $parser = new SAMLParser(
+                $element,
+                $maxExpireTime,
+                $parentExtensions,
+                $effectiveTrusted,
+            );
+            return [$parser->getEntityId() => $parser];
+        }
+
+        // EntitiesDescriptor
+        /** @var \SAML2\XML\md\EntitiesDescriptor $element */
         Assert::isInstanceOf($element, EntitiesDescriptor::class);
 
         $extensions = self::processExtensions($element, $parentExtensions);
-        $expTime = self::getExpireTime($element, $maxExpireTime);
-
-        $validators[] = $element;
+        $expTime    = self::getExpireTime($element, $maxExpireTime);
 
         $ret = [];
         foreach ($element->getChildren() as $child) {
-            $ret += self::processDescriptorsElement($child, $expTime, $validators, $extensions);
+            $ret += self::walkDescriptors(
+                $child,
+                $expTime,
+                $extensions,
+                $effectiveTrusted,
+                $certificates,
+            );
         }
-
         return $ret;
+    }
+
+
+    /**
+     * Whether the element carries a ds:Signature (v4.21 / saml2-legacy).
+     *
+     * SignedElementHelper registers validators in its constructor when a
+     * Signature is present. Calling validate() with an unloaded key is unsafe
+     * under xmlseclibs 5 / PHP 8 (openssl TypeError in Utils::castKey).
+     */
+    private static function elementHasSignature(SignedElementHelper $element): bool
+    {
+        $ref = new ReflectionProperty(SignedElementHelper::class, 'validators');
+        // PHP 8.1+: ReflectionProperty::setAccessible is a no-op for public, still needed for private
+        $ref->setAccessible(true);
+
+        /** @var array $validators */
+        $validators = $ref->getValue($element);
+
+        return $validators !== [] && $validators !== null;
+    }
+
+
+    private static function verifyElementSignature(
+        SignedElementHelper $el,
+        array $certificates,
+    ): bool {
+        $crypto = new Utils\Crypto();
+        foreach ($certificates as $certLocation) {
+            $certData = $crypto->retrieveCertificate($certLocation);
+            if ($certData === null) {
+                continue;
+            }
+
+            $key = new XMLSecurityKey(XMLSecurityKey::RSA_SHA256, ['type' => 'public']);
+            $key->loadKey($certData);
+            try {
+                if ($el->validate($key)) {
+                    return true;
+                }
+            } catch (Exception $e) {
+                // wrong key / broken signature → try next certificate
+            }
+        }
+        return false;
     }
 
 
@@ -1308,8 +1379,11 @@ class SAMLParser
      */
     public function validateSignature(array $certificates): bool
     {
-        $cryptoUtils = new Utils\Crypto();
+        if ($this->signatureValidated) {
+            return true;
+        }
 
+        $cryptoUtils = new Utils\Crypto();
         foreach ($certificates as $certLocation) {
             Assert::string($certLocation);
 
@@ -1333,6 +1407,7 @@ class SAMLParser
                 }
             }
         }
+
         Logger::debug('Could not validate signature');
         return false;
     }
