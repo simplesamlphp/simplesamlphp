@@ -944,7 +944,7 @@ class SP extends Auth\Source
      * - 'core:IdP': the identifier of the local IdP.
      * - 'SPMetadata': an array with the metadata of this local SP.
      *
-     * @throws \SAML2\Exception\Protocol\NoPassiveException In case the authentication request was passive.
+     * @throws \SimpleSAML\SAML2\Exception\Protocol\NoPassiveException In case the authentication request was passive.
      */
     public static function askForIdPChange(array &$state): never
     {
@@ -979,7 +979,7 @@ class SP extends Auth\Source
      * The following keys must be defined:
      * - 'saml:idp': the IdP to re-authenticate with
      * - 'saml:sp:AuthId': the identifier of the current authentication source.
-     * @throws \SAML2\Exception\Protocol\NoPassiveException In case the authentication request was passive.
+     * @throws \SimpleSAML\SAML2\Exception\Protocol\NoPassiveException In case the authentication request was passive.
      */
     public static function tryStepUpAuth(array &$state): never
     {
