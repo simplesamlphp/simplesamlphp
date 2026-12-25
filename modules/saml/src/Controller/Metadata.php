@@ -72,6 +72,8 @@ class Metadata
      *
      * @param \Symfony\Component\HttpFoundation\Request $request
      * @return \SimpleSAML\HTTP\RunnableResponse|\Symfony\Component\HttpFoundation\Response
+     *
+     * @throws \SimpleSAML\Error\Error if the SAML 2.0 IdP is not enabled, or if its metadata cannot be generated
      */
     public function metadata(Request $request): Response
     {

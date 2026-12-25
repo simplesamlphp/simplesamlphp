@@ -217,6 +217,10 @@ class ServiceProvider
      *
      * @param \Symfony\Component\HttpFoundation\Request $request
      * @return \SimpleSAML\HTTP\RunnableResponse
+     *
+     * @throws \Exception if the authentication source cannot be found
+     * @throws \SimpleSAML\Error\BadRequest if the AuthID or idpentityid parameter is missing
+     * @throws \SimpleSAML\Error\Exception if the authentication source is not a SAML SP
      */
     public function discoResponse(Request $request): RunnableResponse
     {
@@ -263,6 +267,11 @@ class ServiceProvider
      *
      * @param string $sourceId
      * @return \SimpleSAML\HTTP\RunnableResponse
+     *
+     * @throws \Exception if neither the response nor an unencrypted assertion has an issuer
+     * @throws \SimpleSAML\Error\BadRequest if the message is not a SAML response, or unsolicited responses are denied
+     * @throws \SimpleSAML\Error\Error if the binding of the request is not supported
+     * @throws \SimpleSAML\Error\Exception if the response is a duplicate, an error, or does not match the request
      */
     public function assertionConsumerService(string $sourceId): RunnableResponse
     {
@@ -554,6 +563,12 @@ class ServiceProvider
      *
      * @param string $sourceId
      * @return \SimpleSAML\HTTP\RunnableResponse
+     *
+     * @throws \Exception if the NameID cannot be decrypted
+     * @throws \SimpleSAML\Error\BadRequest if the issuer or RelayState is missing, or if the message type is unknown
+     * @throws \SimpleSAML\Error\Error if the binding of the request is not supported
+     * @throws \SimpleSAML\Error\Exception if the authentication source is not a known SAML SP, if the destination is
+     *   wrong, or if the decryption keys cannot be loaded
      */
     public function singleLogoutService(string $sourceId): RunnableResponse
     {
@@ -715,6 +730,8 @@ class ServiceProvider
      * @param \Symfony\Component\HttpFoundation\Request $request
      * @param string $sourceId
      * @return \Symfony\Component\HttpFoundation\Response|\SimpleSAML\HTTP\RunnableResponse
+     *
+     * @throws \SimpleSAML\Error\AuthSource if the authentication source cannot be found, or if it is not a SAML SP
      */
     public function metadata(Request $request, string $sourceId): Response
     {

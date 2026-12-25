@@ -63,6 +63,8 @@ class Proxy
      *
      * @param \Symfony\Component\HttpFoundation\Request $request
      * @return \SimpleSAML\XHTML\Template|\Symfony\Component\HttpFoundation\Response
+     *
+     * @throws \SimpleSAML\Error\BadRequest if the AuthState parameter is missing
      */
     public function invalidSession(Request $request): Response
     {

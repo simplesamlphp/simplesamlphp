@@ -76,6 +76,8 @@ class SingleLogout
      *
      * @param \Symfony\Component\HttpFoundation\Request $request
      * @return \SimpleSAML\HTTP\RunnableResponse
+     *
+     * @throws \SimpleSAML\Error\Error if the SAML 2.0 IdP is not enabled
      */
     public function singleLogout(Request $request): RunnableResponse
     {
@@ -113,6 +115,8 @@ class SingleLogout
      *
      * @param \Symfony\Component\HttpFoundation\Request $request
      * @return \SimpleSAML\HTTP\RunnableResponse
+     *
+     * @throws \SimpleSAML\Error\Error if the SAML 2.0 IdP is not enabled, or if the RelayState parameter is missing
      */
     public function initSingleLogout(Request $request): RunnableResponse
     {

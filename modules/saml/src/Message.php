@@ -137,6 +137,7 @@ class Message
      *
      * @throws \SimpleSAML\Error\Exception if there is not certificate in the metadata for the entity.
      * @throws \Exception if the signature validation fails with an exception.
+     * @throws \SimpleSAML\Error\Error if no key validates the signature, and at least one fails with an exception
      */
     public static function checkSign(Configuration $srcMetadata, SignedElement $element): bool
     {
@@ -614,6 +615,7 @@ class Message
      *
      * @throws \SimpleSAML\Error\Exception if there are no assertions in the response.
      * @throws \Exception if the destination of the response does not match the current URL.
+     * @throws \SimpleSAML\Module\saml\Error if the response is an error response
      */
     public static function processResponse(
         Configuration $spMetadata,

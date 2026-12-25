@@ -28,6 +28,9 @@ class LogoutStore
      * Create logout table in SQL, if it is missing.
      *
      * @param \SimpleSAML\Store\SQLStore $store  The datastore.
+     *
+     * @throws \Exception if there is no upgrade path from the current version of the table
+     * @throws \PDOException if the table or one of its indexes cannot be created
      */
     private static function createLogoutTable(Store\SQLStore $store): void
     {
@@ -148,6 +151,8 @@ class LogoutStore
      * Clean the logout table of expired entries.
      *
      * @param \SimpleSAML\Store\SQLStore $store  The datastore.
+     *
+     * @throws \PDOException if the expired entries cannot be deleted
      */
     private static function cleanLogoutStore(Store\SQLStore $store): void
     {
@@ -207,6 +212,8 @@ class LogoutStore
      * @param string $authId  The authsource ID.
      * @param string $nameId  The hash of the users NameID.
      * @return array  Associative array of SessionIndex =>  SessionId.
+     *
+     * @throws \PDOException if the sessions cannot be retrieved from the database
      */
     private static function getSessionsSQL(Store\SQLStore $store, string $authId, string $nameId): array
     {

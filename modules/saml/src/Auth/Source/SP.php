@@ -164,6 +164,8 @@ class SP extends Auth\Source
      * Retrieve the metadata array of this SP, as a remote IdP would see it.
      *
      * @return array The metadata array for its use by a remote IdP.
+     *
+     * @throws \SimpleSAML\Error\Exception if OrganizationName is set, but OrganizationURL is not
      */
     public function getHostedMetadata(): array
     {
@@ -322,6 +324,8 @@ class SP extends Auth\Source
      *
      * @param string $entityId  The entity id of the IdP.
      * @return \SimpleSAML\Configuration  The metadata of the IdP.
+     *
+     * @throws \SimpleSAML\Error\Exception if the IdP is not the one that is configured for this SP
      */
     public function getIdPMetadata(string $entityId): Configuration
     {
@@ -482,6 +486,9 @@ class SP extends Auth\Source
      *
      * @param \SimpleSAML\Configuration $idpMetadata  The metadata of the IdP.
      * @param array $state  The state array for the current authentication.
+     *
+     * @throws \InvalidArgumentException if the NameID in the state is an array without a 'Value'
+     * @throws \SimpleSAML\Error\Exception if the NameID in the state is neither an array nor a NameID object
      */
     private function startSSO2(Configuration $idpMetadata, array $state): void
     {
@@ -782,6 +789,9 @@ class SP extends Auth\Source
      * This function saves the information about the login, and redirects to the IdP.
      *
      * @param array &$state  Information about the current authentication.
+     *
+     * @throws \SimpleSAML\SAML2\Exception\Protocol\NoAvailableIDPException if an enforced IdP is not requested or known
+     * @throws \SimpleSAML\SAML2\Exception\Protocol\NoSupportedIDPException if none of the requested IdPs are known
      */
     public function authenticate(array &$state): never
     {
@@ -834,6 +844,10 @@ class SP extends Auth\Source
      * interact with the user even in the case when the user is already authenticated.
      *
      * @param array &$state  Information about the current authentication.
+     *
+     * @throws \SimpleSAML\Error\NoState if the session has no state for this authentication source
+     * @throws \SimpleSAML\SAML2\Exception\Protocol\NoAvailableIDPException if an enforced IdP is not requested or known
+     * @throws \SimpleSAML\SAML2\Exception\Protocol\NoSupportedIDPException if none of the requested IdPs are known
      */
     public function reauthenticate(array &$state): void
     {
@@ -1231,6 +1245,8 @@ class SP extends Auth\Source
      * Called when we have completed the procssing chain.
      *
      * @param array $authProcState  The processing chain state.
+     *
+     * @throws \Exception if the authentication source cannot be found
      */
     public static function onProcessingCompleted(array $authProcState): never
     {
