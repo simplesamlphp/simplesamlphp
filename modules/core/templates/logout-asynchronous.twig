@@ -1,0 +1,16 @@
+{% set pagetitle = 'Logged out'|trans %}
+{% extends "base.twig" %}
+
+{% block content %}
+
+    <h1>{{ pagetitle }}</h1>
+  {%- if failed %}
+
+    <div class="message-box error">
+      {% trans %}Unable to log out of one or more services. To ensure that all your sessions are closed, you are encouraged to <i>close your webbrowser</i>.{% endtrans %}
+    </div>
+  {%- else %}
+
+    <p>{% trans %}You have been logged out.{% endtrans %}</p>
+  {%- endif %}
+{% endblock %}

@@ -239,6 +239,60 @@ class LogoutTest extends ClearStateTestCase
     }
 
 
+    public function testLogoutAsynchronousWithoutIdThrowsException(): void
+    {
+        $request = Request::create(
+            '/logout-asynchronous',
+            'GET',
+        );
+
+        $c = new Controller\Logout($this->config);
+
+        $this->expectException(Error\BadRequest::class);
+        $c->logoutAsynchronous($request);
+    }
+
+
+    public function testLogoutAsynchronousShowsSuccess(): void
+    {
+        $contents = $this->logoutAsynchronousHelper([]);
+
+        $this->assertStringContainsString('You have been logged out.', $contents);
+        $this->assertStringNotContainsString('Unable to log out of one or more services.', $contents);
+    }
+
+
+    public function testLogoutAsynchronousShowsPartialLogout(): void
+    {
+        $contents = $this->logoutAsynchronousHelper(['core:Failed' => true]);
+
+        $this->assertStringContainsString('Unable to log out of one or more services.', $contents);
+        $this->assertStringNotContainsString('You have been logged out.', $contents);
+    }
+
+
+    /**
+     * Render the page that is shown after an asynchronous logout.
+     *
+     * @param array $state The logout state.
+     * @return string The contents of the page.
+     */
+    private function logoutAsynchronousHelper(array $state): string
+    {
+        $_SERVER['REQUEST_URI'] = '/module.php/core/logout-asynchronous';
+        $id = Auth\State::saveState($state, 'core:Logout:asynchronous');
+        $request = Request::create(
+            '/logout-asynchronous',
+            'GET',
+            ['id' => $id],
+        );
+
+        $c = new Controller\Logout($this->config);
+
+        return $c->logoutAsynchronous($request)->getContents();
+    }
+
+
     public function testResumeLogoutWithoutIdThrowsException(): void
     {
         $request = Request::create(

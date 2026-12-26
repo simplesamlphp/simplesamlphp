@@ -9,6 +9,8 @@ See the [upgrade notes](https://simplesamlphp.org/docs/stable/simplesamlphp-upgr
 
 Released TBD
 
+* Do not send a response to asynchronous logout requests (#2664)
+
 ## Version 2.5.6
 
 Released 2026-12-15
