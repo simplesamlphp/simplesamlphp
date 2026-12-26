@@ -45,7 +45,17 @@ The configuration of *Auth Proc Filters* is a list of filters with priority as *
 ],
 ```
 
-This configuration will execute *Auth Proc Filters* one by one, with the priority value in increasing order. When *Auth Proc Filters* is configured in multiple places, in example both globally, in the hosted IdP and remote SP metadata, then the list is interleaved sorted by priority.
+Filters run in increasing numerical order. In this example, `core:AttributeMap` (10) runs before `core:TargetedID` (20), then `core:AttributeLimit` (50) and `consent:Consent` (90).
+
+SimpleSAMLphp combines filters from all configuration sources into one list. For example, a filter with priority 15 in the SP metadata runs between the global filters at 10 and 20.
+
+If filters in different sources have the same priority, all of them run. At that priority, the order is:
+
+1. Global configuration (`authproc.idp` or `authproc.sp`, depending on the processing mode)
+2. IdP metadata (`authproc`)
+3. SP metadata (`authproc`)
+
+Within a single PHP array, use a different priority for each filter. Repeating an array key replaces its earlier value before SimpleSAMLphp reads the configuration.
 
 The most important parameter of each item on the list is the *class* of the *Auth Proc Filter*. The syntax of the class is `modulename:classname`. As an example the class definition `core:AttributeLimit` will be expanded to look for the class `\SimpleSAML\Module\core\Auth\Process\AttributeLimit`. The location of this class file *must* then be: `modules/core/src/Auth/Process/AttributeLimit.php`.
 
