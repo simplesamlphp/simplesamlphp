@@ -9,6 +9,13 @@ See the [upgrade notes](https://simplesamlphp.org/docs/stable/simplesamlphp-upgr
 
 Released TBD
 
+* Bugfix: only validate outer signature once (#2713)
+
+`saml2`
+
+* HTTP-Artifact authentication bypass: a plain-HTTP artifact resolution service makes an unsigned Response for
+  another IdP log in (incomplete fix of CVE-2026-49283) (GHSA-7gr7-6235-5jrm)
+
 ## Version 2.5.6
 
 Released 2026-12-15
