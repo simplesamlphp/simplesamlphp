@@ -138,6 +138,13 @@ core-logout-iframe-post:
   }
   methods: [GET]
 
+core-logout-asynchronous:
+  path: /logout-asynchronous
+  defaults: {
+    _controller: 'SimpleSAML\Module\core\Controller\Logout::logoutAsynchronous'
+  }
+  methods: [GET]
+
 core-error-report:
   path: /errorReport
   defaults: {

@@ -46,6 +46,12 @@ use SimpleSAML\XML\DOMDocumentFactory;
 class SAML2
 {
     /**
+     * The namespace of the SAML V2.0 Asynchronous Single Logout Protocol Extension.
+     */
+    private const string NS_ASYNC_SLO = 'urn:oasis:names:tc:SAML:2.0:protocol:ext:async-slo';
+
+
+    /**
      * Send a response to the SP.
      *
      * @param array $state The authentication state.
@@ -631,6 +637,51 @@ class SAML2
 
 
     /**
+     * Finish an asynchronous logout.
+     *
+     * The SP must not get a response, so we tell the user about the result instead.
+     *
+     * @param \SimpleSAML\IdP $idp The IdP we received the logout request for.
+     * @param array           $state The logout state array.
+     */
+    public static function finishAsynchronousLogout(IdP $idp, array $state): void
+    {
+        Assert::notNull($state['saml:SPEntityId']);
+
+        Logger::info(
+            'Not sending a logout response to SP ' . var_export($state['saml:SPEntityId'], true)
+            . ', because it requested an asynchronous logout.',
+        );
+
+        $id = Auth\State::saveState($state, 'core:Logout:asynchronous');
+        $httpUtils = new Utils\HTTP();
+        $httpUtils->redirectTrustedURL(Module::getModuleURL('core/logout-asynchronous', ['id' => $id]));
+    }
+
+
+    /**
+     * Determine whether the SP asked us not to respond to its logout request.
+     *
+     * @param \SAML2\LogoutRequest $request The logout request.
+     *
+     * @return bool True if the request contains the asynchronous logout extension.
+     */
+    private static function isAsynchronousLogout(LogoutRequest $request): bool
+    {
+        foreach ($request->getExtensions() as $extension) {
+            if (
+                $extension->getLocalName() === 'Asynchronous'
+                && $extension->getNamespaceURI() === self::NS_ASYNC_SLO
+            ) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+
+    /**
      * Receive a logout message.
      *
      * @param \SimpleSAML\IdP $idp The IdP we are receiving it for.
@@ -688,8 +739,10 @@ class SAML2
             $spStatsId = $spMetadata->getOptionalString('core:statistics-id', $spEntityId);
             Logger::stats('saml20-idp-SLO spinit ' . $spStatsId . ' ' . $idpMetadata->getString('entityid'));
 
+            $responder = self::isAsynchronousLogout($message) ? 'finishAsynchronousLogout' : 'sendLogoutResponse';
+
             $state = [
-                'Responder'       => ['\SimpleSAML\Module\saml\IdP\SAML2', 'sendLogoutResponse'],
+                'Responder'       => ['\SimpleSAML\Module\saml\IdP\SAML2', $responder],
                 'saml:SPEntityId' => $spEntityId,
                 'saml:RelayState' => $message->getRelayState(),
                 'saml:RequestId'  => $message->getId(),

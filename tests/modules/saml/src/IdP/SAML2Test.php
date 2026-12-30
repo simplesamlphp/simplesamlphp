@@ -6,6 +6,7 @@ namespace SimpleSAML\Test\Module\saml\IdP;
 
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use SimpleSAML\Configuration;
 use SimpleSAML\Error\Exception;
 use SimpleSAML\IdP;
@@ -231,6 +232,79 @@ EOT;
         SAML2::receiveAuthnRequest($idpStub);
 
         return $state;
+    }
+
+
+    /**
+     * Test that a logout request is answered, unless it contains the asynchronous logout extension.
+     *
+     * @param string $extensions The Extensions element of the logout request.
+     * @param string $responder The method that is expected to finish the logout.
+     */
+    #[DataProvider('logoutRequestProvider')]
+    public function testLogoutRequestResponder(string $extensions, string $responder): void
+    {
+        $idpStub = $this->getMockBuilder(IdP::class)
+            ->disableOriginalConstructor()
+            ->getMock();
+        $idpStub->method('getConfig')
+            ->willReturn(Configuration::loadFromArray(['entityid' => 'https://idp-entity.id']));
+
+        // This SP has no SingleLogoutService, so there is nowhere to send a response to
+        Configuration::loadFromArray([
+            'baseurlpath' => 'https://idp.example.com/',
+            'metadata.sources' => [
+                [
+                    'type' => 'xml',
+                    'xml' => '<EntityDescriptor xmlns="urn:oasis:names:tc:SAML:2.0:metadata" entityID="https://sp.id">'
+                        . '<SPSSODescriptor protocolSupportEnumeration="urn:oasis:names:tc:SAML:2.0:protocol"/>'
+                        . '</EntityDescriptor>',
+                ],
+            ],
+        ], '', 'simplesaml');
+
+        $request = '<samlp:LogoutRequest xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol"'
+            . ' xmlns:saml="urn:oasis:names:tc:SAML:2.0:assertion"'
+            . ' ID="_57b1048a00835d2fa345f8661ff90100" Version="2.0" IssueInstant="2026-08-04T20:38:32Z">'
+            . '<saml:Issuer>https://sp.id</saml:Issuer>' . $extensions . '<saml:NameID>user</saml:NameID>'
+            . '</samlp:LogoutRequest>';
+        $_GET = ['SAMLRequest' => base64_encode(gzdeflate($request))];
+        $_SERVER['REQUEST_METHOD'] = 'GET';
+        $_SERVER['QUERY_STRING'] = http_build_query($_GET);
+
+        $idpStub->expects($this->once())
+            ->method('handleLogoutRequest')
+            ->with(
+                $this->callback(function (array $state) use ($responder): bool {
+                    $this->assertEquals(['\SimpleSAML\Module\saml\IdP\SAML2', $responder], $state['Responder']);
+                    $this->assertIsCallable($state['Responder']);
+                    return true;
+                }),
+                'saml:https://sp.id',
+            );
+
+        SAML2::receiveLogoutMessage($idpStub);
+    }
+
+
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function logoutRequestProvider(): array
+    {
+        return [
+            'no extensions' => ['', 'sendLogoutResponse'],
+            'asynchronous' => [
+                '<samlp:Extensions>'
+                . '<aslo:Asynchronous xmlns:aslo="urn:oasis:names:tc:SAML:2.0:protocol:ext:async-slo"/>'
+                . '</samlp:Extensions>',
+                'finishAsynchronousLogout',
+            ],
+            'other extension' => [
+                '<samlp:Extensions><ex:Asynchronous xmlns:ex="urn:example:other"/></samlp:Extensions>',
+                'sendLogoutResponse',
+            ],
+        ];
     }
 
 

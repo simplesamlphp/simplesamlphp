@@ -391,6 +391,28 @@ class Logout
 
 
     /**
+     * Show the result of a logout to which the service that initiated it does not want a response.
+     *
+     * @param \Symfony\Component\HttpFoundation\Request $request The request that lead to this logout operation.
+     * @return \SimpleSAML\XHTML\Template
+     */
+    public function logoutAsynchronous(Request $request): Template
+    {
+        if (!$request->query->has('id')) {
+            throw new Error\BadRequest('Missing required parameter: id');
+        }
+        $id = $request->query->get('id');
+
+        $state = $this->authState::loadState($id, 'core:Logout:asynchronous');
+
+        $t = new Template($this->config, 'core:logout-asynchronous.twig');
+        $t->data['failed'] = $state['core:Failed'] ?? false;
+
+        return $t;
+    }
+
+
+    /**
      * @param \Symfony\Component\HttpFoundation\Request $request The request that lead to this logout operation.
      * @return \SimpleSAML\HTTP\RunnableResponse
      */

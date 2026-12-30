@@ -57,6 +57,11 @@ IdP-initiated logout can be initiated by visiting the URL:
 
 It will send a logout request to each SP, and afterwards return the user to the URL specified in the `ReturnTo` parameter. Bear in mind that IdPs might disallow redirecting to URLs other than those of their own for security reasons, so in order to get the redirection to work, it might be necessary to ask the IdP to whitelist the URL we are planning to redirect to.
 
+Asynchronous logout
+-------------------
+
+If a logout request contains the `Asynchronous` element of the [SAML V2.0 Asynchronous Single Logout Protocol Extension](https://docs.oasis-open.org/security/saml/Post2.0/saml-async-slo/v1.0/saml-async-slo-v1.0.html), the IdP does not send a logout response to the SP. Instead, it shows the user a page with the result of the logout.
+
 Adding links to the login page
 ------------------------------
 
